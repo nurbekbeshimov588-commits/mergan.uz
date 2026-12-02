@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Mergan — 2-qadam</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#fff;
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  button{font-family:inherit}
+  #c{position:fixed;inset:0;display:block;touch-action:none}
+
+  /* Ko'rsatkichlar */
+  #stats{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));
+    background:rgba(8,12,30,.55);border-radius:14px;padding:8px 14px;font-size:15px;line-height:1.55;
+    pointer-events:none;z-index:3;backdrop-filter:blur(4px)}
+  #stats b{color:#ffd93d}
+  #coins{display:inline-block}
+  #coins.pop{animation:pop .5s}
+  @keyframes pop{30%{transform:scale(1.5);color:#fff}100%{transform:scale(1)}}
+  #msg{position:fixed;left:50%;top:16%;transform:translate(-50%,-10px);max-width:86vw;text-align:center;
+    background:rgba(8,12,30,.72);padding:10px 18px;border-radius:14px;font-size:18px;font-weight:800;
+    opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4}
+  #msg.show{opacity:1;transform:translate(-50%,0)}
+  #hint{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(54px + env(safe-area-inset-bottom));
+    max-width:calc(100vw - 160px);font-size:12.5px;line-height:1.4;opacity:.9;pointer-events:none;
+    text-shadow:0 1px 4px #000;z-index:3;transition:opacity .6s}
+
+  /* Quvvat chizig'i */
+  #power{position:fixed;left:calc(16px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));
+    width:min(calc(100vw - 170px),340px);height:16px;background:rgba(0,0,0,.5);border-radius:99px;
+    overflow:hidden;opacity:0;transition:opacity .15s;z-index:3;pointer-events:none}
+  #power i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#ffd93d,#ff4d9d)}
+
+  /* Tugmalar */
+  #fire{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));
+    width:108px;height:108px;border-radius:50%;border:0;color:#fff;font-weight:800;font-size:18px;line-height:1.15;
+    background:radial-gradient(circle at 30% 30%,#ffb347,#ff4d9d);box-shadow:0 8px 24px rgba(0,0,0,.45);
+    touch-action:none;-webkit-tap-highlight-color:transparent;z-index:5;cursor:pointer}
+  #fire.on{transform:scale(.92);filter:brightness(1.15)}
+  #shopBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:6;
+    border:0;border-radius:14px;padding:11px 16px;font-weight:800;font-size:16px;color:#3b2300;cursor:pointer;
+    background:linear-gradient(90deg,#ffd93d,#ff9d3d);box-shadow:0 6px 18px rgba(0,0,0,.4);touch-action:manipulation}
+
+  /* Boshlash oynasi */
+  #start{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+    background:rgba(5,8,20,.78);padding:18px}
+  #start .box{max-width:470px;max-height:94vh;overflow:auto;background:#fff;color:#1f1747;border-radius:24px;padding:22px 20px;
+    text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  #start h1{font-size:40px;margin-bottom:2px;letter-spacing:2px;background:linear-gradient(90deg,#ff8a3d,#ff4d9d,#7c3aed);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  #start .st{color:#6b6490;font-weight:700;margin-bottom:12px}
+  #start ol{text-align:left;padding-left:22px;line-height:1.45;font-size:15px;margin-bottom:12px}
+  #start li{margin-bottom:6px}
+  .rings{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:14px;font-size:13px;font-weight:800}
+  .rings span{padding:4px 9px;border-radius:99px;border:2px solid rgba(0,0,0,.15)}
+  .big{width:100%;min-height:54px;border:0;border-radius:16px;font-weight:800;font-size:19px;color:#fff;cursor:pointer;
+    background:linear-gradient(90deg,#7c3aed,#ff4d9d);box-shadow:0 8px 20px rgba(124,58,237,.4)}
+
+  /* Dokon */
+  #shop{position:fixed;inset:0;z-index:12;display:none;align-items:center;justify-content:center;
+    background:rgba(5,8,20,.82);padding:12px}
+  #shop .box{width:min(540px,100%);max-height:94vh;display:flex;flex-direction:column;background:#fff;color:#1f1747;
+    border-radius:22px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  #shop .head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  #shop h2{font-size:24px}
+  #shop .bal{background:#fff3c4;color:#8a5a00;border-radius:999px;padding:6px 14px;font-weight:800;white-space:nowrap}
+  #shopList{overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:grid;gap:10px;padding:2px}
+  .item{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;border:2px solid #e6e0ff;border-radius:16px;padding:10px}
+  .item .ic{font-size:30px;text-align:center}
+  .item b{display:block;font-size:16px}
+  .item small{display:block;color:#6b6490;font-size:12.5px;line-height:1.35}
+  .item .lvl{color:#7c3aed;font-weight:800}
+  .item button{min-width:96px;min-height:48px;border:0;border-radius:12px;font-weight:800;font-size:14px;line-height:1.25;color:#fff;
+    background:linear-gradient(90deg,#16a34a,#22c55e);cursor:pointer}
+  .item button:disabled{background:#d9d5ec;color:#7a7499;cursor:default}
+  #shop .close{margin-top:12px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="stats">🪙 Tanga: <b id="coins">0</b><br>🏹 Otilgan o'q: <b id="shots">0</b><br>📏 Masofa: <b id="dist">100</b> m</div>
+<button id="shopBtn" type="button">🛒 Dokon</button>
+<div id="msg"></div>
+<div id="hint"></div>
+<div id="power"><i id="powerFill"></i></div>
+<button id="fire" type="button">O'q<br>uzish</button>
+
+<div id="shop">
+  <div class="box">
+    <div class="head"><h2>🛒 Dokon</h2><div class="bal">🪙 <span id="shopCoins">0</span> tanga</div></div>
+    <div id="shopList"></div>
+    <button class="big close" id="shopClose" type="button">Yopish va o'ynash</button>
+  </div>
+</div>
+
+<div id="start">
+  <div class="box">
+    <h1>MERGAN</h1>
+    <div class="st">2-qadam · 100 metrli nishon va dokon</div>
+    <ol>
+      <li><b>Mo'ljalga oling:</b> sichqonchani suring yoki ekranni barmog'ingiz bilan suring.</li>
+      <li><b>Kamonni torting:</b> sichqonchani (yoki «O'q uzish» tugmasini) bosib turing, qo'yib yuboring.</li>
+      <li>Nishon <b>100 metr</b> uzoqda — o'q pastga egiladi, shuning uchun nishondan ancha yuqoriroq mo'ljallang.</li>
+      <li>Har bir tekkan o'q uchun <b>tanga</b> olasiz, tangaga <b>🛒 Dokondan</b> kamonni kuchaytirasiz.</li>
+    </ol>
+    <div class="rings">
+      <span style="background:#fde047">Sariq 1</span><span style="background:#f4f4f4">Oq 5</span>
+      <span style="background:#1f2937;color:#fff">Qora 12</span><span style="background:#2563eb;color:#fff">Ko'k 15</span>
+      <span style="background:#dc2626;color:#fff">Qizil 18</span><span style="background:#facc15">Markaz 20</span>
+    </div>
+    <button class="big" id="go" type="button">Boshlash</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+   MERGAN — 2-qadam: 100 metrli nishon, tangalar va dokon
+   Bu o'yin tashqi kutubxonasiz, faqat bitta faylda yozilgan.
+   3D ko'rinish oddiy "perspektiva" formulasi bilan 2D kanvasga chiziladi.
+   ===================================================================== */
+
+/* ---------- 1) SOZLAMALAR (xohlasangiz o'zgartirib ko'ring) ---------- */
+var TARGET_DIST = 100;   // nishongacha masofa (metr) — endi 100 metr!
+var TARGET_R    = 3.0;   // nishon radiusi (metr). Uzoqda bo'lgani uchun kattaroq
+var TARGET_H    = 3.8;   // nishon markazi yerdan necha metr balandda
+var GRAVITY     = 3.5;   // o'q pastga tushish kuchi (katta bo'lsa — tezroq egiladi)
+var MIN_SPEED   = 26;    // kuchsiz tortilgan o'q tezligi (m/s)
+var BASE_MAX_SPEED = 62; // to'liq tortilgan o'q tezligi (dokondan oshirish mumkin)
+var BASE_DRAW_TIME = 1.0;// kamon to'la tortilishi uchun kerak vaqt (soniya)
+var BASE_SWAY   = 0.003; // kamon tortilganda qo'l titrashi (radian)
+var ARROW_LEN   = 1.0;   // o'q uzunligi (metr)
+var MAX_YAW     = 0.35;  // chapga-o'ngga burilish chegarasi (radian)
+var MAX_PITCH   = 0.22;  // yuqoriga-pastga burilish chegarasi (radian)
+var TOUCH_SENS  = 0.0025;// barmoq bilan surish sezgirligi
+var START_COINS = 0;     // o'yin boshidagi tanga
+
+/* Halqalar: markazdan chetga qarab tanga miqdori
+   [markaz sariq, qizil, ko'k, qora, oq, chetki sariq] */
+var RING_COINS = [20, 18, 15, 12, 5, 1];
+var RING_NAMES = ["Markaz (sariq)", "Qizil halqa", "Ko'k halqa", "Qora halqa", "Oq halqa", "Chetki sariq halqa"];
+
+var $ = function(id){ return document.getElementById(id); };
+var canvas = $('c'), ctx = canvas.getContext('2d');
+var W = 0, H = 0;
+
+function resize(){
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+  canvas.style.width = W+'px'; canvas.style.height = H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+
+/* ---------- 2) TANGALAR VA DOKON MA'LUMOTLARI ---------- */
+var SAVE_KEY = 'mergan_v2';
+var coins = START_COINS;
+var lv = {speed:0, scope:0, steady:0, fast:0, assist:0, gold:0};   // har bir narsaning hozirgi darajasi
+
+var ZOOM = [0.30, 0.45, 0.60];        // durbin: kamon tortilganda ko'rinish qancha yaqinlashadi
+var SWAY_MUL = [1, 0.6, 0.25];        // barqaror qo'l: titrash miqdori
+var DRAW_T = [BASE_DRAW_TIME, 0.8, 0.6];   // tez tortish: tortish vaqti
+
+var ITEMS = [
+  {id:'speed',  icon:'🏹', name:"Kuchli kamon",     desc:"O'q tezroq uchadi va kamroq egiladi. 100 metrda juda foydali.",
+    prices:[40,90,160,260], eff:function(l){ return (BASE_MAX_SPEED+8*l)+" m/s"; }},
+  {id:'scope',  icon:'🔭', name:"Durbin",           desc:"Kamon tortilganda nishon kattalashib ko'rinadi.",
+    prices:[60,140], eff:function(l){ return "×"+(1/(1-ZOOM[l])).toFixed(1); }},
+  {id:'steady', icon:'🧘', name:"Barqaror qo'l",    desc:"Kamon tortilganda qo'l kamroq titraydi.",
+    prices:[50,120], eff:function(l){ return "titrash "+Math.round(SWAY_MUL[l]*100)+"%"; }},
+  {id:'fast',   icon:'⚡', name:"Tez tortish",      desc:"Kamon tezroq to'liq tortiladi.",
+    prices:[40,100], eff:function(l){ return DRAW_T[l].toFixed(1)+" soniya"; }},
+  {id:'assist', icon:'🎯', name:"Mo'ljal yordamchisi", desc:"Kamon tortilganda o'q taxminan qayerga tegishini yashil belgi bilan ko'rsatadi.",
+    prices:[200], eff:function(l){ return l ? "yoqilgan" : "yo'q"; }},
+  {id:'gold',   icon:'🥇', name:"Oltin o'qlar",     desc:"Har bir tekkan o'q uchun ko'proq tanga olasiz.",
+    prices:[150,300], eff:function(l){ return "+"+(25*l)+"% tanga"; }}
+];
+
+function maxSpeed(){ return BASE_MAX_SPEED + 8*lv.speed; }
+function zoomAmt(){ return ZOOM[lv.scope]; }
+function swayMul(){ return SWAY_MUL[lv.steady]; }
+function drawTime(){ return DRAW_T[lv.fast]; }
+function coinMul(){ return 1 + 0.25*lv.gold; }
+
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify({coins:coins, lv:lv})); }catch(e){} }
+function load(){
+  try{
+    var s = localStorage.getItem(SAVE_KEY); if(!s) return;
+    var o = JSON.parse(s);
+    coins = Math.max(0, +o.coins || 0);
+    ITEMS.forEach(function(it){
+      var v = o.lv && +o.lv[it.id]; if(v >= 0) lv[it.id] = Math.min(it.prices.length, Math.floor(v));
+    });
+  }catch(e){}
+}
+load();
+
+/* ---------- 3) HOLAT (o'yin o'zgaruvchilari) ---------- */
+var CAM = {x:0, y:1.6, z:0};            // mergan ko'zi (kamera) joyi
+var yaw = 0, pitch = 0;                 // hozirgi qarash burchaklari
+var aimYaw = 0, aimPitch = 0;           // sichqoncha/barmoq ko'rsatgan burchaklar
+var camYaw = 0, camPitch = 0;           // titrash bilan birga yakuniy burchak
+var started = false, paused = false;
+var drawing = false, drawT = 0, drawAmt = 0, reload = 0;
+var shots = 0, time = 0;
+var wobbleA = 0, wobbleT = 0;           // nishon "silkinishi"
+var arrows = [];                        // uchayotgan va qadalgan o'qlar
+var flashes = [];                       // tekkan joydagi "to'lqin" effekti
+var cy = 1, sy = 0, cp = 1, sp = 0, F = 600, baseFov = 56, aspect = 1;
+
+/* ---------- 4) 3D MATEMATIKA ---------- */
+// Dunyo nuqtasini kamera koordinatasiga o'tkazish (kamera -Z tomonga qaraydi)
+function cam(x,y,z){
+  x -= CAM.x; y -= CAM.y; z -= CAM.z;
+  var x1 = x*cy - z*sy, z1 = x*sy + z*cy;     // chapga-o'ngga burish
+  return [x1, y*cp + z1*sp, -y*sp + z1*cp];   // yuqoriga-pastga burish
+}
+// Cheksiz uzoqdagi yo'nalish (osmon, tog'lar uchun) — joy hisobga olinmaydi
+function camDir(x,y,z){
+  var x1 = x*cy - z*sy, z1 = x*sy + z*cy;
+  return [x1, y*cp + z1*sp, -y*sp + z1*cp];
+}
+// Kamera koordinatasi -> ekran piksellari (uzoqroq narsa kichikroq ko'rinadi)
+function scr(c){ var d = -c[2]; return [W/2 + c[0]/d*F, H/2 - c[1]/d*F, d]; }
+
+var NEAR = 0.2;
+function clipPoly(pts){                // kamera orqasidagi qismini kesib tashlash
+  var out = [];
+  for(var i=0;i<pts.length;i++){
+    var a = pts[i], b = pts[(i+1)%pts.length];
+    var ain = a[2] <= -NEAR, bin = b[2] <= -NEAR;
+    if(ain) out.push(a);
+    if(ain !== bin){
+      var t = (-NEAR - a[2])/(b[2]-a[2]);
+      out.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, -NEAR]);
+    }
+  }
+  return out;
+}
+function fillPoly(world, fill, stroke, lw){
+  var cs = [];
+  for(var i=0;i<world.length;i++) cs.push(cam(world[i][0],world[i][1],world[i][2]));
+  cs = clipPoly(cs);
+  if(cs.length < 3) return;
+  ctx.beginPath();
+  for(var j=0;j<cs.length;j++){ var p = scr(cs[j]); if(j) ctx.lineTo(p[0],p[1]); else ctx.moveTo(p[0],p[1]); }
+  ctx.closePath();
+  if(fill){ ctx.fillStyle = fill; ctx.fill(); }
+  if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+}
+
+/* Rang yordamchilari: uzoqdagi narsalar tuman (havo) rangiga o'tadi */
+var HAZE = [207,233,255];
+function mix(a,b,t){ return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t]; }
+function rgb(c){ return 'rgb('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+')'; }
+function fogged(c,d){ var t = (d-60)/320; t = t<0?0:(t>1?1:t); return rgb(mix(c,HAZE,t)); }
+
+/* ---------- 5) DUNYO: daraxtlar, belgilar, bulutlar ---------- */
+var seed = 7;
+function rnd(){ seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; }  // har safar bir xil "tasodif"
+
+var LANE = 3.2;                       // otish yo'lagining yarim kengligi
+var trees = [];
+for(var i=0;i<95;i++){
+  var side = rnd()<0.5 ? -1 : 1;
+  trees.push({x: side*(7 + rnd()*45), z: 4 - rnd()*210, s: 0.8 + rnd()*0.9, k: rnd()});
+}
+var signs = [];
+for(var m=10; m<=TARGET_DIST; m+=10) signs.push({x:-(LANE+1.2), z:-m, t:m+' m'});
+var clouds = [];
+for(var c=0;c<8;c++) clouds.push({az: -1.2 + c*0.34 + rnd()*0.1, el: 0.22 + rnd()*0.35, r: 0.05 + rnd()*0.05});
+
+/* ---------- 6) CHIZISH ---------- */
+function setupCam(){
+  aspect = W/H;
+  baseFov = aspect < 0.8 ? 72 : 56;                       // telefon tik turganda kengroq ko'rish
+  var fov = baseFov*(1 - zoomAmt()*drawAmt);              // kamon tortilganda "zoom" bo'ladi
+  F = (H/2)/Math.tan(fov*Math.PI/360);
+  cy = Math.cos(camYaw); sy = Math.sin(camYaw); cp = Math.cos(camPitch); sp = Math.sin(camPitch);
+}
+
+function drawSky(){
+  var hy = H/2 + Math.tan(camPitch)*F;                    // gorizont chizig'i
+  var g = ctx.createLinearGradient(0,0,0,Math.max(hy,1));
+  g.addColorStop(0,'#2b7de9'); g.addColorStop(1,'#cfe9ff');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  // bulutlar
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  clouds.forEach(function(cl){
+    var c = camDir(-Math.sin(cl.az)*Math.cos(cl.el), Math.sin(cl.el), -Math.cos(cl.az)*Math.cos(cl.el));
+    if(c[2] > -0.05) return;
+    var p = scr(c), r = cl.r*F;
+    for(var k=0;k<5;k++){
+      ctx.beginPath(); ctx.ellipse(p[0]+(k-2)*r*0.7, p[1]+(k%2?-0.12:0.1)*r, r*0.75, r*0.42, 0, 0, 6.283); ctx.fill();
+    }
+  });
+
+  // uzoqdagi tog'lar (ikki qatlam)
+  hills(0.03, 0.07, 1.3, '#9cc3d8');
+  hills(0.012, 0.04, 4.1, '#86b79a');
+  return hy;
+}
+function hills(base, amp, ph, color){
+  ctx.beginPath(); var first = true, lastX = 0;
+  for(var a=-80; a<=80; a+=2){
+    var ar = a*Math.PI/180;
+    var e = base + amp*(0.5+0.5*Math.sin(a*0.13+ph)) + amp*0.35*Math.sin(a*0.37+ph*2);
+    var c = camDir(-Math.sin(ar)*Math.cos(e), Math.sin(e), -Math.cos(ar)*Math.cos(e));
+    if(c[2] > -0.02) continue;
+    var p = scr(c);
+    if(first){ ctx.moveTo(p[0], H+5); first = false; }
+    ctx.lineTo(p[0], p[1]); lastX = p[0];
+  }
+  if(!first){ ctx.lineTo(lastX, H+5); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); }
+}
+
+function drawGround(hy){
+  if(hy < H){
+    var g = ctx.createLinearGradient(0,hy,0,H);
+    g.addColorStop(0,'#cfe9ff'); g.addColorStop(0.12,'#8fc27a'); g.addColorStop(1,'#3d8a30');
+    ctx.fillStyle = g; ctx.fillRect(0,Math.max(hy,0),W,H-Math.max(hy,0));
+  }
+  // o'tlarning "yo'l-yo'l" shakli (perspektivani yaxshi ko'rsatadi)
+  var A = [76,154,58], B = [68,142,50];
+  for(var z=6, i=0; z>-340; z-=6, i++){
+    fillPoly([[-90,0,z],[90,0,z],[90,0,z-6],[-90,0,z-6]], fogged(i%2?A:B, -(z-3)), null);
+  }
+  // otish yo'lagi (och yashil)
+  var zEnd = -(TARGET_DIST+12);
+  fillPoly([[-LANE,0.001,6],[LANE,0.001,6],[LANE,0.001,zEnd],[-LANE,0.001,zEnd]], 'rgb(112,184,86)', null);
+  // har 10 metrda masofa chizig'i
+  for(var m=10; m<=TARGET_DIST; m+=10){
+    fillPoly([[-LANE,0.002,-m],[LANE,0.002,-m],[LANE,0.002,-m-0.3],[-LANE,0.002,-m-0.3]], 'rgba(255,255,255,.6)', null);
+  }
+}
+
+function drawTree(t){
+  var c = cam(t.x,0,t.z), d = -c[2]; if(d < NEAR+0.5) return;
+  var k = F/d, x = W/2 + c[0]*k, y = H/2 - c[1]*k, s = t.s;
+  if(Math.abs(x-W/2) > W/2 + 3*s*k) return;
+  ctx.fillStyle = 'rgba(0,0,0,.2)';
+  ctx.beginPath(); ctx.ellipse(x+0.7*s*k, y, 1.4*s*k, 0.22*s*k, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = fogged([96,66,40], d);
+  ctx.fillRect(x-0.15*s*k, y-1.2*s*k, 0.3*s*k, 1.2*s*k);
+  for(var i=0;i<3;i++){
+    var yb = (0.9+i*0.95)*s, hh = 1.75*s, hw = (1.3-0.28*i)*s;
+    var ay = y-(yb+hh)*k, by = y-yb*k;
+    var lt = [58+t.k*20, 150-i*10, 62], dk = [32+t.k*10, 105-i*8, 44];
+    ctx.fillStyle = fogged(lt,d);
+    ctx.beginPath(); ctx.moveTo(x,ay); ctx.lineTo(x-hw*k,by); ctx.lineTo(x,by); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = fogged(dk,d);
+    ctx.beginPath(); ctx.moveTo(x,ay); ctx.lineTo(x+hw*k,by); ctx.lineTo(x,by); ctx.closePath(); ctx.fill();
+  }
+}
+
+function drawSign(sg){
+  var c = cam(sg.x,0,sg.z), d = -c[2]; if(d < NEAR+0.5) return;
+  var k = F/d, x = W/2 + c[0]*k, y = H/2 - c[1]*k;
+  if(Math.abs(x-W/2) > W) return;
+  ctx.fillStyle = '#6b4423'; ctx.fillRect(x-0.05*k, y-1.5*k, 0.1*k, 1.5*k);
+  ctx.fillStyle = '#fff8e1'; ctx.fillRect(x-0.6*k, y-1.9*k, 1.2*k, 0.6*k);
+  ctx.strokeStyle = '#6b4423'; ctx.lineWidth = Math.max(0.6,0.04*k); ctx.strokeRect(x-0.6*k, y-1.9*k, 1.2*k, 0.6*k);
+  if(k > 9){
+    ctx.fillStyle = '#c2410c'; ctx.font = '800 '+Math.max(6,0.32*k)+'px system-ui,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sg.t, x, y-1.6*k);
+  }
+}
+
+/* Nishon: oyoqlari, somon orqa taxta va 6 ta rangli halqa */
+function drawTarget(){
+  var D = TARGET_DIST, R = TARGET_R, ph = wobbleA*Math.sin(wobbleT*30), cph = Math.cos(ph), sph = Math.sin(ph);
+  function tilt(x,y,z){                      // nishon silkinganda nuqtani aylantirish
+    var dy = y-TARGET_H, dz = z+D;
+    return [x, TARGET_H + dy*cph - dz*sph, -D + dy*sph + dz*cph];
+  }
+  var legs = '#6b4423', lx = R*0.5, top = TARGET_H-0.4;
+  fillPoly([[-lx-0.14,0,-D-0.3],[-lx+0.14,0,-D-0.3],[-lx+0.14,top,-D-0.3],[-lx-0.14,top,-D-0.3]], legs, null);
+  fillPoly([[ lx-0.14,0,-D-0.3],[ lx+0.14,0,-D-0.3],[ lx+0.14,top,-D-0.3],[ lx-0.14,top,-D-0.3]], legs, null);
+  // yerdagi soya
+  fillPoly([[-R*0.7,0.003,-D-0.1],[R*0.7,0.003,-D-0.1],[R*1.2,0.003,-D-1.6],[-R*0.2,0.003,-D-1.6]], 'rgba(0,0,0,.2)', null);
+
+  function circle(r, zOff){
+    var pts = [];
+    for(var i=0;i<44;i++){ var a = i/44*6.283; pts.push(tilt(Math.cos(a)*r, TARGET_H+Math.sin(a)*r, -D+zOff)); }
+    return pts;
+  }
+  fillPoly(circle(R+0.2,-0.2), '#c9a24d', '#8a6a1f', 1.5);                     // somon taxta
+  // tashqaridan ichkariga: sariq, oq, qora, ko'k, qizil, sariq (markaz)
+  var rings = [[6,'#fde047'],[5,'#f4f4f4'],[4,'#1f2937'],[3,'#2563eb'],[2,'#dc2626'],[1,'#facc15']];
+  rings.forEach(function(r,i){ fillPoly(circle(R*r[0]/6, 0.01+i*0.002), r[1], 'rgba(0,0,0,.35)', 1); });
+
+  // tekkan joydagi "to'lqin" effekti
+  flashes.forEach(function(f){
+    var rad = 0.25 + f.t*2.4, pts = [];
+    for(var i=0;i<24;i++){ var a = i/24*6.283; pts.push([f.x+Math.cos(a)*rad, f.y+Math.sin(a)*rad, -D+0.05]); }
+    fillPoly(pts, null, 'rgba(255,255,255,'+Math.max(0,1-f.t/0.9)+')', 3);
+  });
+}
+
+/* O'q: uchish yo'li (iz), yerdagi soyasi va o'qning o'zi */
+function drawArrow(a){
+  var p = a.p, dir = a.dir;
+  var tail = [p.x-dir.x*ARROW_LEN, p.y-dir.y*ARROW_LEN, p.z-dir.z*ARROW_LEN];
+  var ct = cam(p.x,p.y,p.z), cl = cam(tail[0],tail[1],tail[2]);
+  if(a.state === 'fly'){
+    // iz
+    ctx.lineCap = 'round';
+    for(var i=1;i<a.trail.length;i++){
+      var u = cam(a.trail[i-1].x,a.trail[i-1].y,a.trail[i-1].z), v = cam(a.trail[i].x,a.trail[i].y,a.trail[i].z);
+      if(u[2] > -NEAR || v[2] > -NEAR) continue;
+      var pu = scr(u), pv = scr(v);
+      ctx.strokeStyle = 'rgba(255,255,255,'+(0.6*i/a.trail.length)+')'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(pu[0],pu[1]); ctx.lineTo(pv[0],pv[1]); ctx.stroke();
+    }
+    // yerdagi soya (masofani baholashga yordam beradi)
+    var gs = cam(p.x,0,p.z);
+    if(gs[2] < -NEAR){ var q = scr(gs), kk = F/q[2];
+      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(q[0],q[1],Math.max(2,0.35*kk),Math.max(1,0.1*kk),0,0,6.283); ctx.fill(); }
+  }
+  if(ct[2] > -NEAR) return;
+  if(cl[2] > -NEAR){                                     // dum qismi kamera orqasida bo'lsa kesamiz
+    var t = (-NEAR-cl[2])/(ct[2]-cl[2]);
+    cl = [cl[0]+(ct[0]-cl[0])*t, cl[1]+(ct[1]-cl[1])*t, -NEAR];
+  }
+  var pt = scr(ct), pl = scr(cl), k = F/pt[2];
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#3b2a14'; ctx.lineWidth = Math.max(2.4, 0.045*k); ctx.beginPath(); ctx.moveTo(pl[0],pl[1]); ctx.lineTo(pt[0],pt[1]); ctx.stroke();
+  ctx.strokeStyle = '#f3d9a4'; ctx.lineWidth = Math.max(1.4, 0.026*k); ctx.beginPath(); ctx.moveTo(pl[0],pl[1]); ctx.lineTo(pt[0],pt[1]); ctx.stroke();
+  // pat (qizil) va uchi (kulrang)
+  var fx = pl[0]+(pt[0]-pl[0])*0.12, fy = pl[1]+(pt[1]-pl[1])*0.12;
+  ctx.strokeStyle = '#e11d48'; ctx.lineWidth = Math.max(2.4, 0.07*k); ctx.beginPath(); ctx.moveTo(pl[0],pl[1]); ctx.lineTo(fx,fy); ctx.stroke();
+  ctx.fillStyle = '#cfd3d8'; ctx.beginPath(); ctx.arc(pt[0],pt[1],Math.max(1.6,0.035*k),0,6.283); ctx.fill();
+}
+
+/* Dokondan sotib olingan "Mo'ljal yordamchisi": o'q taxminan qayerga tegishini ko'rsatadi */
+function drawAssist(){
+  if(lv.assist < 1 || !drawing || drawAmt < 0.25) return;
+  var speed = MIN_SPEED + (maxSpeed()-MIN_SPEED)*drawAmt;
+  var dx = -cp*sy, dy = sp, dz = -cp*cy;
+  var x0 = CAM.x+dx*0.7, y0 = CAM.y-0.1+dy*0.7, z0 = CAM.z+dz*0.7;
+  var vz = dz*speed; if(vz > -1) return;
+  var t = (-TARGET_DIST - z0)/vz;                         // nishon tekisligigacha uchish vaqti
+  var x = x0 + dx*speed*t, y = y0 + dy*speed*t - 0.5*GRAVITY*t*t;
+  var c = cam(x,y,-TARGET_DIST); if(c[2] > -NEAR) return;
+  var p = scr(c), k = F/p[2];
+  ctx.strokeStyle = 'rgba(34,197,94,.95)'; ctx.lineWidth = 2; ctx.setLineDash([4,3]);
+  ctx.beginPath(); ctx.arc(p[0],p[1],Math.max(7,0.5*k),0,6.283); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(p[0],p[1],2.6,0,6.283); ctx.fill();
+}
+
+/* Birinchi shaxs ko'rinishidagi kamon (kameraga mahkam) */
+function drawBow(){
+  var Fb = (H/2)/Math.tan(baseFov*Math.PI/360);          // zoomsiz masshtab
+  var gx = aspect < 0.8 ? -0.13 : -0.2, gy = -0.26, gz = -0.62, hh = 0.24, bulge = 0.14;
+  function P(x,y,z){ var d = -z; return [W/2 + x/d*Fb, H/2 - y/d*Fb, d]; }
+  gy += Math.sin(time*1.6)*0.003*(1-drawAmt);
+
+  // yoy (ikki qirrali yog'och egri chiziq)
+  var pts = [];
+  for(var i=0;i<=16;i++){ var y = -hh + 2*hh*i/16, k = y/hh; pts.push([gx, gy+y, gz - bulge*(1-k*k), k]); }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  function stroke(col, mul){
+    ctx.strokeStyle = col;
+    for(var i=1;i<pts.length;i++){
+      var a = P(pts[i-1][0],pts[i-1][1],pts[i-1][2]), b = P(pts[i][0],pts[i][1],pts[i][2]);
+      var taper = 1 - 0.45*Math.abs(pts[i][3]);
+      ctx.lineWidth = Math.max(2, 0.05*Fb/a[2]*taper*mul);
+      ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+    }
+  }
+  stroke('#2b1a0c', 1.25); stroke('#8a5a2b', 1.0); stroke('#c9904f', 0.35);
+  // tutqich
+  var g1 = P(gx,gy-0.06,gz-bulge), g2 = P(gx,gy+0.06,gz-bulge);
+  ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = Math.max(4, 0.04*Fb/g1[2]); ctx.beginPath(); ctx.moveTo(g1[0],g1[1]); ctx.lineTo(g2[0],g2[1]); ctx.stroke();
+
+  // tori va tortilgan o'q
+  var nz = gz + drawAmt*0.42;
+  var top = P(gx,gy+hh,gz), bot = P(gx,gy-hh,gz), nk = P(gx,gy,nz);
+  ctx.strokeStyle = '#f5efe0'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(top[0],top[1]); ctx.lineTo(nk[0],nk[1]); ctx.lineTo(bot[0],bot[1]); ctx.stroke();
+
+  if(reload <= 0){
+    var tip = P(gx,gy,nz-ARROW_LEN), tl = nk;
+    var wTail = Math.max(3, 0.0075*Fb/tl[2]), wTip = Math.max(1.5, 0.0075*Fb/tip[2]);
+    ctx.fillStyle = '#f3d9a4';
+    ctx.beginPath(); ctx.moveTo(tl[0],tl[1]-wTail); ctx.lineTo(tip[0],tip[1]-wTip); ctx.lineTo(tip[0],tip[1]+wTip); ctx.lineTo(tl[0],tl[1]+wTail); ctx.closePath(); ctx.fill();
+    // pat
+    var f2 = P(gx,gy,nz-0.16);
+    ctx.fillStyle = '#e11d48';
+    ctx.beginPath(); ctx.moveTo(tl[0],tl[1]-wTail*1.5); ctx.lineTo(f2[0],f2[1]-wTail*0.9); ctx.lineTo(f2[0],f2[1]+wTail*0.9); ctx.lineTo(tl[0],tl[1]+wTail*1.5); ctx.closePath(); ctx.fill();
+    // uchi
+    ctx.fillStyle = '#d9dde3'; ctx.beginPath(); ctx.moveTo(tip[0]-wTip*3,tip[1]); ctx.lineTo(tip[0],tip[1]-wTip*1.6); ctx.lineTo(tip[0],tip[1]+wTip*1.6); ctx.closePath(); ctx.fill();
+  }
+}
+
+function drawCrosshair(){
+  var x = W/2, y = H/2, r = 11 + (1-drawAmt)*3;
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.55)';
+  ctx.beginPath(); ctx.arc(x,y,r,0,6.283); ctx.stroke();
+  ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x,y,r,0,6.283); ctx.stroke();
+  ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.arc(x,y,2.2,0,6.283); ctx.fill();
+}
+
+function render(){
+  setupCam();
+  var hy = drawSky();
+  drawGround(hy);
+
+  // uzoqdan yaqinga qarab tartib bilan chizamiz (uzoqdagi narsa orqada qoladi)
+  var items = [];
+  trees.forEach(function(t){ var c = cam(t.x,0,t.z); items.push({d:-c[2], f:function(){ drawTree(t); }}); });
+  signs.forEach(function(s){ var c = cam(s.x,0,s.z); items.push({d:-c[2], f:function(){ drawSign(s); }}); });
+  items.push({d:TARGET_DIST, f:drawTarget});
+  arrows.forEach(function(a){ var c = cam(a.p.x,a.p.y,a.p.z); items.push({d:-c[2]-0.01, f:function(){ drawArrow(a); }}); });
+  items.sort(function(a,b){ return b.d - a.d; });
+  items.forEach(function(it){ it.f(); });
+
+  drawAssist();
+  drawBow();
+  drawCrosshair();
+}
+
+/* ---------- 7) OVOZ ---------- */
+var AC = null;
+function beep(f, dur, type, vol){
+  try{
+    if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    var o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f*0.5, t+dur);
+    g.gain.setValueAtTime(vol || 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(t+dur);
+  }catch(e){}
+}
+
+/* ---------- 8) O'YIN MANTIG'I ---------- */
+var msgTimer = null;
+function say(text){
+  var m = $('msg'); m.textContent = text; m.classList.add('show');
+  clearTimeout(msgTimer); msgTimer = setTimeout(function(){ m.classList.remove('show'); }, 2400);
+}
+function updateHud(bump){
+  $('coins').textContent = coins; $('shots').textContent = shots;
+  if(bump){ var c = $('coins'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+}
+
+function startDraw(){
+  if(!started || paused || drawing || reload > 0) return;
+  drawing = true; drawT = 0;
+  $('power').style.opacity = 1;
+  beep(300, 0.08, 'triangle', 0.06);
+}
+function cancelDraw(){ drawing = false; $('power').style.opacity = 0; }
+function releaseDraw(){
+  if(!drawing) return;
+  drawing = false;
+  $('power').style.opacity = 0;
+  var power = Math.min(1, drawT/drawTime());
+  if(power < 0.25){ say("Kamonni ko'proq torting!"); return; }
+  fire(power);
+}
+
+function fire(power){
+  // qarash yo'nalishi (uzunligi 1 ga teng vektor)
+  var dir = {x:-cp*sy, y:sp, z:-cp*cy};
+  var speed = MIN_SPEED + (maxSpeed()-MIN_SPEED)*power;
+  arrows.push({
+    p: {x:CAM.x+dir.x*0.7, y:CAM.y-0.1+dir.y*0.7, z:CAM.z+dir.z*0.7},   // o'q kamon yonidan chiqadi
+    v: {x:dir.x*speed, y:dir.y*speed, z:dir.z*speed},
+    dir: dir, state:'fly', judged:false, trail:[]
+  });
+  shots++; updateHud();
+  reload = 0.45;
+  beep(520, 0.14, 'triangle', 0.14);
+  $('hint').style.opacity = 0;
+  if(arrows.length > 24){ for(var i=0;i<arrows.length;i++){ if(arrows[i].state !== 'fly'){ arrows.splice(i,1); break; } } }
+}
+
+// Tekkan joyning markazdan masofasiga qarab qaysi halqa ekanini topamiz (0 = markaz ... 5 = chet)
+function ringIndex(r){ return Math.min(5, Math.floor(r/(TARGET_R/6))); }
+
+function updateArrows(dt){
+  for(var i=arrows.length-1;i>=0;i--){
+    var a = arrows[i];
+    if(a.state !== 'fly') continue;
+    var p = a.p, v = a.v, px = p.x, py = p.y, pz = p.z;
+    v.y -= GRAVITY*dt;                                   // tortishish kuchi
+    p.x += v.x*dt; p.y += v.y*dt; p.z += v.z*dt;
+    var sp2 = Math.sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
+    a.dir = {x:v.x/sp2, y:v.y/sp2, z:v.z/sp2};           // o'q uchi tezlik tomonga qaraydi
+    a.trail.push({x:p.x,y:p.y,z:p.z}); if(a.trail.length > 16) a.trail.shift();
+
+    // Nishon tekisligidan o'tdimi? Shu paytdagi nuqtani hisoblaymiz
+    if(!a.judged && pz > -TARGET_DIST && p.z <= -TARGET_DIST){
+      a.judged = true;
+      var t = (pz+TARGET_DIST)/(pz-p.z);
+      var hx = px+(p.x-px)*t, hy = py+(p.y-py)*t;
+      var r = Math.sqrt(hx*hx + (hy-TARGET_H)*(hy-TARGET_H));
+      if(r <= TARGET_R){
+        var idx = ringIndex(r);
+        var gain = Math.round(RING_COINS[idx]*coinMul());
+        a.state = 'stuck';
+        p.x = hx+a.dir.x*0.12; p.y = hy+a.dir.y*0.12; p.z = -TARGET_DIST+a.dir.z*0.12;   // o'q nishonga qadaladi
+        coins += gain; save(); updateHud(true);
+        wobbleA = 0.05; wobbleT = 0;
+        flashes.push({x:hx, y:hy, t:0});
+        say((idx === 0 ? "🎯 " : "") + RING_NAMES[idx] + "! +" + gain + " tanga");
+        beep(700, 0.12, 'square', 0.08); setTimeout(function(){ beep(980, 0.16, 'square', 0.08); }, 100);
+        continue;
+      } else {
+        say("Nishondan o'tib ketdi. Yana urinib ko'ring!");
+      }
+    }
+    // Yerga tushdimi?
+    if(p.y <= 0){
+      p.y = 0; a.state = 'stuck';
+      if(!a.judged){ a.judged = true; say("O'q yetib bormadi — kamonni to'liq torting va nishondan yuqoriroq mo'ljallang"); }
+      beep(160,0.1,'sine',0.1);
+      continue;
+    }
+    if(p.z < -TARGET_DIST-70){ arrows.splice(i,1); }
+  }
+}
+
+function update(dt){
+  time += dt;
+  var k = Math.min(1, dt*14);                            // kamera yumshoq harakatlanadi
+  yaw += (aimYaw-yaw)*k; pitch += (aimPitch-pitch)*k;
+  // kamon tortilganda qo'l biroz titraydi (dokondan kamaytirish mumkin)
+  var sw = BASE_SWAY*swayMul()*drawAmt;
+  camYaw = yaw + Math.sin(time*1.9)*sw;
+  camPitch = pitch + Math.cos(time*2.4)*sw;
+
+  if(drawing){ drawT += dt; drawAmt = Math.min(1, drawT/drawTime()); }
+  else { drawAmt = Math.max(0, drawAmt - dt*5); }
+  if(reload > 0) reload -= dt;
+  $('powerFill').style.width = (drawAmt*100)+'%';
+
+  updateArrows(dt);
+  if(wobbleA > 0){ wobbleT += dt; wobbleA = Math.max(0, wobbleA - dt*0.08); }
+  for(var i=flashes.length-1;i>=0;i--){ flashes[i].t += dt; if(flashes[i].t > 0.9) flashes.splice(i,1); }
+}
+
+/* ---------- 9) DOKON ---------- */
+function renderShop(){
+  $('shopCoins').textContent = coins;
+  var list = $('shopList'); list.innerHTML = '';
+  ITEMS.forEach(function(it){
+    var l = lv[it.id], max = it.prices.length, maxed = l >= max;
+    var row = document.createElement('div'); row.className = 'item';
+
+    var ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = it.icon;
+    var mid = document.createElement('div');
+    var nm = document.createElement('b'); nm.textContent = it.name;
+    var ds = document.createElement('small'); ds.textContent = it.desc;
+    var st = document.createElement('small'); st.className = 'lvl';
+    st.textContent = "Daraja " + l + "/" + max + " · Hozir: " + it.eff(l) + (maxed ? "" : " → Keyingi: " + it.eff(l+1));
+    mid.appendChild(nm); mid.appendChild(ds); mid.appendChild(st);
+
+    var btn = document.createElement('button'); btn.type = 'button';
+    if(maxed){ btn.innerHTML = 'Maksimal<br>✅'; btn.disabled = true; }
+    else {
+      var price = it.prices[l];
+      btn.innerHTML = 'Sotib olish<br>🪙 ' + price;
+      btn.disabled = coins < price;
+      btn.onclick = function(){ buy(it); };
+    }
+    row.appendChild(ic); row.appendChild(mid); row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+function buy(it){
+  var l = lv[it.id]; if(l >= it.prices.length) return;
+  var price = it.prices[l]; if(coins < price) return;
+  coins -= price; lv[it.id] = l+1; save(); updateHud();
+  beep(660, 0.1, 'triangle', 0.1); setTimeout(function(){ beep(990, 0.14, 'triangle', 0.1); }, 90);
+  renderShop();
+}
+function openShop(){ if(!started) return; cancelDraw(); paused = true; renderShop(); $('shop').style.display = 'flex'; }
+function closeShop(){ paused = false; $('shop').style.display = 'none'; }
+$('shopBtn').addEventListener('click', openShop);
+$('shopClose').addEventListener('click', closeShop);
+
+/* ---------- 10) BOSHQARUV: sichqoncha, barmoq, tugma, klaviatura ---------- */
+var touchId = null, lastX = 0, lastY = 0;
+
+canvas.addEventListener('pointerdown', function(e){
+  if(!started || paused) return;
+  if(e.pointerType === 'mouse'){ if(e.button === 0) startDraw(); }
+  else if(touchId === null){                              // barmoq: suriladigan mo'ljal
+    touchId = e.pointerId; lastX = e.clientX; lastY = e.clientY;
+    try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+  }
+});
+canvas.addEventListener('pointermove', function(e){
+  if(!started || paused) return;
+  if(e.pointerType === 'mouse'){                          // sichqoncha: ekrandagi joy = mo'ljal
+    aimYaw   = -((e.clientX/W) - 0.5)*2*MAX_YAW;
+    aimPitch = -((e.clientY/H) - 0.5)*2*MAX_PITCH;
+  } else if(e.pointerId === touchId){                     // barmoq: surilgan masofa = burilish
+    var s = TOUCH_SENS*(1 - zoomAmt()*drawAmt);           // zoom bo'lganda sekinroq (aniqroq)
+    aimYaw   = clamp(aimYaw   - (e.clientX-lastX)*s, -MAX_YAW, MAX_YAW);
+    aimPitch = clamp(aimPitch - (e.clientY-lastY)*s, -MAX_PITCH, MAX_PITCH);
+    lastX = e.clientX; lastY = e.clientY;
+  }
+});
+function pointerEnd(e){
+  if(e.pointerType === 'mouse'){ if(e.button === 0 || e.type === 'pointercancel') releaseDraw(); }
+  else if(e.pointerId === touchId) touchId = null;
+}
+window.addEventListener('pointerup', pointerEnd);
+window.addEventListener('pointercancel', pointerEnd);
+
+var fireBtn = $('fire');
+fireBtn.addEventListener('pointerdown', function(e){
+  e.preventDefault();
+  try{ fireBtn.setPointerCapture(e.pointerId); }catch(_){}
+  fireBtn.classList.add('on'); startDraw();
+});
+function fireEnd(e){ e.preventDefault(); fireBtn.classList.remove('on'); releaseDraw(); }
+fireBtn.addEventListener('pointerup', fireEnd);
+fireBtn.addEventListener('pointercancel', fireEnd);
+
+window.addEventListener('keydown', function(e){ if(e.code === 'Space'){ e.preventDefault(); if(!e.repeat) startDraw(); } });
+window.addEventListener('keyup',   function(e){ if(e.code === 'Space'){ e.preventDefault(); releaseDraw(); } });
+document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+document.addEventListener('touchmove', function(e){
+  if(e.target.closest && e.target.closest('#shopList, #start .box')) return;   // dokon ro'yxati aylansin
+  e.preventDefault();
+}, {passive:false});
+
+var coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+$('hint').textContent = coarse
+  ? "Mo'ljal: ekranni barmoq bilan suring. Tortish: «O'q uzish» tugmasini bosib turing, qo'yib yuboring."
+  : "Mo'ljal: sichqonchani suring. Tortish: sichqoncha (yoki probel) tugmasini bosib turing, qo'yib yuboring.";
+$('dist').textContent = TARGET_DIST;
+updateHud();
+
+$('go').addEventListener('click', function(){
+  started = true; $('start').style.display = 'none';
+  beep(440, 0.1, 'triangle', 0.05);                       // brauzerda ovozni yoqish uchun
+});
+
+/* ---------- 11) ASOSIY SIKL ---------- */
+var last = performance.now();
+function loop(now){
+  var dt = Math.min(0.05, (now-last)/1000); last = now;
+  if(!paused) update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
